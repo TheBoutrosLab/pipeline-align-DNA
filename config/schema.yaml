@@ -76,6 +76,29 @@ disable_alt_aware:
   required: true
   default: false
   help: 'BWA-MEM2 and BWA-MEM3 default to alt-aware mode using the shared reference .alt file when present; set to true to disable it'
+trim_fastqs:
+  type: 'Bool'
+  required: true
+  default: false
+  help: 'Whether to trim adapters from the paired FASTQs with Cutadapt before alignment'
+cutadapt_adapter:
+  type: 'String'
+  required: true
+  default: ''
+  allow_empty: true
+  help: "3' adapter sequence for R1, also used for R2 unless cutadapt_adapter_r2 is set; required when trim_fastqs is true"
+cutadapt_adapter_r2:
+  type: 'String'
+  required: true
+  default: ''
+  allow_empty: true
+  help: "Optional distinct 3' adapter sequence for R2; when empty, cutadapt_adapter is used"
+cutadapt_additional_args:
+  type: 'String'
+  required: true
+  default: ''
+  allow_empty: true
+  help: 'Additional Cutadapt trimming and filtering options, such as --quality-cutoff 20 --minimum-length 30'
 ucla_cds_registered_dataset_input:
   type: 'Bool'
   required: true
