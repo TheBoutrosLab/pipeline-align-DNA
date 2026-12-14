@@ -106,7 +106,7 @@
     <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
       <li class="breadcrumb-item active">Outputs</li>
     <li class="wy-breadcrumbs-aside">
-          <a href="https://github.com/TheBoutrosLab/pipeline-align-DNA/blob/22c46b4f6ee01349de437ad84b6f6721e4f0b71d/README.md" class="icon icon-github"> Edit on GitHub</a>
+          <a href="https://github.com/TheBoutrosLab/pipeline-align-DNA/blob/88ec3a5f9e9e0e5d04b95b112c6222903adc8ed0/README.md" class="icon icon-github"> Edit on GitHub</a>
     </li>
   </ul>
   <hr/>
@@ -116,7 +116,7 @@
               
                 <h2 id="outputs">Outputs</h2>
 <blockquote>
-<p>A separate folder is created for each selected aligner, named with the aligner and its version (e.g. <code>BWA-MEM2-2.3</code>, <code>BWA-MEM3-0.15.0</code>, <code>minibwa-0.7</code>, <code>HISAT2-2.2.1</code>), while a log folder stores overall Nextflow information.</p>
+<p>A separate folder is created for each selected aligner, named with the aligner and its version (e.g. <code>BWA-MEM2-2.3</code>, <code>BWA-MEM3-0.15.0</code>, <code>minibwa-0.7</code>, <code>HISAT2-2.2.1</code>), while a log folder stores overall Nextflow information. When <code>trim_fastqs = true</code>, one <code>Cutadapt-&lt;Cutadapt version&gt;</code> folder holds the trimming outputs shared by all aligners.</p>
 </blockquote>
 <p>Outputs are saved under <code>&lt;output_dir&gt;/align-DNA-&lt;pipeline version&gt;/&lt;sample_id&gt;/</code>:</p>
 <pre><code>&lt;output_dir&gt;/align-DNA-&lt;pipeline version&gt;/&lt;sample_id&gt;/
@@ -125,6 +125,9 @@
 │   ├── intermediate/    # intermediate BAMs (only if save_intermediate_files = true)
 │   ├── validation/      # PipeVal input and output validation results
 │   └── QC/              # duplicate marking metrics
+├── Cutadapt-&lt;Cutadapt version&gt;/    # only if trim_fastqs = true
+│   ├── intermediate/    # trimmed FASTQs (only if save_intermediate_files = true)
+│   └── QC/              # Cutadapt text and JSON reports
 └── log-align-DNA-&lt;pipeline version&gt;-&lt;timestamp&gt;/
     ├── nextflow-log/    # Nextflow report, timeline, trace, and params
     └── process-log.tar.gz
@@ -169,6 +172,16 @@
 <td style="text-align: left;"><em>ALIGNER</em>/QC</td>
 </tr>
 <tr>
+<td style="text-align: left;"><code>.cutadapt.log</code>, <code>.cutadapt.json</code></td>
+<td style="text-align: left;">Cutadapt text and JSON reports for each FASTQ pair (<code>trim_fastqs = true</code>)</td>
+<td style="text-align: left;">Cutadapt-<em>VERSION</em>/QC</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>.trimmed.R1.fastq.gz</code>, <code>.trimmed.R2.fastq.gz</code></td>
+<td style="text-align: left;">Trimmed FASTQ pairs (OPTIONAL, <code>trim_fastqs = true</code> and <code>save_intermediate_files = true</code>)</td>
+<td style="text-align: left;">Cutadapt-<em>VERSION</em>/intermediate/trim-FASTQ-Cutadapt</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>report.html</code>, <code>timeline.html</code>, <code>trace.txt</code></td>
 <td style="text-align: left;">Nextflow report, timeline and trace files</td>
 <td style="text-align: left;">log-align-DNA-<em>VERSION</em>-<em>TIMESTAMP</em>/nextflow-log</td>
@@ -185,7 +198,7 @@
 </tr>
 </tbody>
 </table>
-<p>When <code>ucla_cds_registered_dataset_output = true</code>, outputs are instead saved to the Boutros Lab data registry under <code>&lt;ucla_cds_data_dir&gt;/&lt;disease&gt;/&lt;dataset_id&gt;/&lt;patient_id&gt;/&lt;sample_id&gt;/DNA/&lt;ucla_cds_technology&gt;/aligned/&lt;reference genome version&gt;/</code>, with each aligner's outputs in <code>&lt;ALIGNER&gt;-&lt;aligner version&gt;/BAM-&lt;uuid&gt;/</code>.</p>
+<p>When <code>ucla_cds_registered_dataset_output = true</code>, outputs are instead saved to the Boutros Lab data registry under <code>&lt;ucla_cds_data_dir&gt;/&lt;disease&gt;/&lt;dataset_id&gt;/&lt;patient_id&gt;/&lt;sample_id&gt;/DNA/&lt;ucla_cds_technology&gt;/aligned/&lt;reference genome version&gt;/</code>, with each aligner's outputs in <code>&lt;ALIGNER&gt;-&lt;aligner version&gt;/BAM-&lt;uuid&gt;/</code>. The <code>Cutadapt-&lt;Cutadapt version&gt;</code> folder is saved once, under the registry path of the first selected aligner in the order BWA-MEM2, BWA-MEM3, minibwa, HISAT2, which is also the one that holds the pipeline log folder.</p>
 <hr />
               
             </div>

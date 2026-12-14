@@ -55,6 +55,8 @@
               <ul class="current">
                 <li class="toctree-l1 current"><a class="reference internal current" href="./">Pipeline Steps</a>
     <ul class="current">
+    <li class="toctree-l2"><a class="reference internal" href="#optional-adapter-trimming">Optional: Adapter Trimming</a>
+    </li>
     <li class="toctree-l2"><a class="reference internal" href="#1-alignment">1. Alignment</a>
     </li>
     <li class="toctree-l2"><a class="reference internal" href="#2-convert-align-sam-file-to-bam-format">2. Convert Align SAM File to BAM Format</a>
@@ -120,7 +122,7 @@
     <li><a href=".." class="icon icon-home" aria-label="Docs"></a></li>
       <li class="breadcrumb-item active">Pipeline Steps</li>
     <li class="wy-breadcrumbs-aside">
-          <a href="https://github.com/TheBoutrosLab/pipeline-align-DNA/blob/22c46b4f6ee01349de437ad84b6f6721e4f0b71d/README.md" class="icon icon-github"> Edit on GitHub</a>
+          <a href="https://github.com/TheBoutrosLab/pipeline-align-DNA/blob/88ec3a5f9e9e0e5d04b95b112c6222903adc8ed0/README.md" class="icon icon-github"> Edit on GitHub</a>
     </li>
   </ul>
   <hr/>
@@ -132,6 +134,18 @@
 <blockquote>
 <p>Before alignment, the input FASTQs and the reference FASTA and index files for each selected aligner are validated with <a href="https://github.com/TheBoutrosLab/package-PipeVal">PipeVal</a>.</p>
 </blockquote>
+<h3 id="optional-adapter-trimming">Optional: Adapter Trimming</h3>
+<p>Adapter trimming is disabled by default. When <code>trim_fastqs = true</code>, each input FASTQ pair is trimmed once with <a href="https://cutadapt.readthedocs.io/en/stable/">Cutadapt</a> in paired-end mode, and the trimmed pair is shared by every selected aligner. <code>cutadapt_adapter</code> is passed as the 3' adapter of R1 (<code>-a</code>) and, unless <code>cutadapt_adapter_r2</code> is set, of R2 (<code>-A</code>). Supply the adapter sequences as they occur in the reads; they are not reverse-complemented.</p>
+<pre><code class="language-groovy">params {
+    trim_fastqs = true
+    cutadapt_adapter = 'AGATCGGAAGAGC'
+    // Optional: set cutadapt_adapter_r2 if the R2 adapter differs.
+    cutadapt_additional_args = '--quality-cutoff 20 --minimum-length 30'
+}
+</code></pre>
+<p>The adapter above is only an example; use the adapter of your library. No quality trimming, length filtering, or read removal is applied unless requested through <code>cutadapt_additional_args</code>.</p>
+<p><code>cutadapt_additional_args</code> is passed to Cutadapt as written and is intended for trimming and filtering options. Do not use it for input or output files (<code>-o</code>, <code>-p</code>, <code>--json</code>, interleaved or other output formats), the number of cores (<code>-j</code>), or adapter files; the pipeline sets these itself. Adapter options given here add adapters rather than replacing <code>cutadapt_adapter</code> and <code>cutadapt_adapter_r2</code>. These are not checked by the pipeline: an unsupported combination fails the trimming task, and the pipeline never falls back to the untrimmed reads. A pair with no reads left after trimming also fails the run.</p>
+<p>The trimmed FASTQs are validated with PipeVal along with the original ones. Output file names of the aligned BAMs do not change with trimming, so use separate output directories when comparing trimmed and untrimmed runs.</p>
 <h3 id="1-alignment">1. Alignment</h3>
 <p>The first step uses <a href="https://github.com/bwa-mem2/bwa-mem2">BWA-MEM2</a>, <a href="https://github.com/fg-labs/bwa-mem3">BWA-MEM3</a>, <a href="https://github.com/lh3/minibwa">minibwa</a>, or <a href="http://daehwankimlab.github.io/hisat2/main">HISAT2</a> to align paired reads. Both BWA aligners use <code>mem -M</code> to mark shorter splits as secondary for compatibility with Picard duplicate marking. minibwa uses its <code>map</code> command and a minibwa-specific reference index. HISAT2 is run with <code>--no-spliced-alignment</code>; its read group does not include the <code>CN</code> (sequencing center) field. Each aligner receives the configured process CPU allocation through its threading option.</p>
 <h3 id="2-convert-align-sam-file-to-bam-format">2. Convert Align SAM File to BAM Format</h3>

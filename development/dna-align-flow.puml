@@ -12,6 +12,10 @@ if (Is a supported aligner selected?) then (no)
     detach 
 endif
 :Load FASTQ(s) single sample;
+if (trim_fastqs?) then (yes)
+    :Trim adapters from each FASTQ pair with Cutadapt;
+    #lightgreen :Create Cutadapt reports;
+endif
 :Validate Inputs;
 if (using BWA-MEM2?) then (yes)
     group BWA-MEM2 Aligner
