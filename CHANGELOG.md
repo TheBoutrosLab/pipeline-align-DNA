@@ -8,6 +8,8 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+## [12.2.0] - 2026-12-14
+
 ### Added
 
 - Add optional Cutadapt adapter trimming before alignment
@@ -438,6 +440,7 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [12.0.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v11.7.1...v12.0.0
 [12.1.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v12.0.0...v12.1.0
 [12.1.1]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v12.1.0...v12.1.1
+[12.2.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v12.1.1...v12.2.0
 [4.0.0-beta]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v0.0.1...v4.0.0-beta
 [5.0.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v4.0.0-beta...v5.0.0
 [6.0.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v5.0.0...v6.0.0
@@ -456,4 +459,4 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 [8.0.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v7.3.1...v8.0.0
 [8.1.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v8.0.0...v8.1.0
 [9.0.0]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v8.1.0...v9.0.0
-[unreleased]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v12.1.1...HEAD
+[unreleased]: https://github.com/TheBoutrosLab/pipeline-align-DNA/compare/v12.2.0...HEAD
