@@ -8,6 +8,7 @@ Align paired-end DNA reads with BWA-MEM2, BWA-MEM3, minibwa, or HISAT2
   - [How To Run](#How-To-Run)
   - [Flow Diagram](#Flow-Diagram)
   - [Pipeline Steps](#Pipeline-Steps)
+    - [Optional: Adapter Trimming](#Optional-Adapter-Trimming)
     - [1. Alignment](#1-Alignment)
     - [2. Convert Align SAM File to BAM Format](#2-Convert-Align-SAM-File-To-BAM-Format)
     - [3. Sort BAM Files in Coordinate or Queryname Order](#3-Sort-BAM-Files-In-Coordinate-Or-Queryname-Order)
@@ -31,7 +32,7 @@ Align paired-end DNA reads with BWA-MEM2, BWA-MEM3, minibwa, or HISAT2
    
 ## Overview
 
-The align-DNA Nextflow pipeline aligns paired-end data using [BWA-MEM2](https://github.com/bwa-mem2/bwa-mem2), [BWA-MEM3](https://github.com/fg-labs/bwa-mem3), [minibwa](https://github.com/lh3/minibwa), and/or [HISAT2](http://daehwankimlab.github.io/hisat2/main), followed by processing with [Picard](https://github.com/broadinstitute/picard) Tools and [SAMtools](https://github.com/samtools/samtools). The pipeline has been engineered to run in a 4 layer stack in a cloud-based scalable environment of CycleCloud, Slurm, Nextflow and a container runtime (Docker, Apptainer, or Singularity; see [Profiles](#Profiles)). Additionally, it has been validated with the SMC-HET dataset and reference GRCh38, where paired-end fastq's were created with BAM Surgeon.
+The align-DNA Nextflow pipeline aligns paired-end data using [BWA-MEM2](https://github.com/bwa-mem2/bwa-mem2), [BWA-MEM3](https://github.com/fg-labs/bwa-mem3), [minibwa](https://github.com/lh3/minibwa), and/or [HISAT2](http://daehwankimlab.github.io/hisat2/main), optionally preceded by adapter trimming with [Cutadapt](https://cutadapt.readthedocs.io/en/stable/) and followed by processing with [Picard](https://github.com/broadinstitute/picard) Tools and [SAMtools](https://github.com/samtools/samtools). The pipeline has been engineered to run in a 4 layer stack in a cloud-based scalable environment of CycleCloud, Slurm, Nextflow and a container runtime (Docker, Apptainer, or Singularity; see [Profiles](#Profiles)). Additionally, it has been validated with the SMC-HET dataset and reference GRCh38, where paired-end fastq's were created with BAM Surgeon.
 
 <b><i>Developer's Notes:</i></b>
 
@@ -139,6 +140,25 @@ python path/to/pipeline-align-DNA/script/write_dna_align_config_file.py \
 
 > Before alignment, the input FASTQs and the reference FASTA and index files for each selected aligner are validated with [PipeVal](https://github.com/TheBoutrosLab/package-PipeVal).
 
+### Optional: Adapter Trimming
+
+Adapter trimming is disabled by default. When `trim_fastqs = true`, each input FASTQ pair is trimmed once with [Cutadapt](https://cutadapt.readthedocs.io/en/stable/) in paired-end mode, and the trimmed pair is shared by every selected aligner. `cutadapt_adapter` is passed as the 3' adapter of R1 (`-a`) and, unless `cutadapt_adapter_r2` is set, of R2 (`-A`). Supply the adapter sequences as they occur in the reads; they are not reverse-complemented.
+
+```groovy
+params {
+    trim_fastqs = true
+    cutadapt_adapter = 'AGATCGGAAGAGC'
+    // Optional: set cutadapt_adapter_r2 if the R2 adapter differs.
+    cutadapt_additional_args = '--quality-cutoff 20 --minimum-length 30'
+}
+```
+
+The adapter above is only an example; use the adapter of your library. No quality trimming, length filtering, or read removal is applied unless requested through `cutadapt_additional_args`.
+
+`cutadapt_additional_args` is passed to Cutadapt as written and is intended for trimming and filtering options. Do not use it for input or output files (`-o`, `-p`, `--json`, interleaved or other output formats), the number of cores (`-j`), or adapter files; the pipeline sets these itself. Adapter options given here add adapters rather than replacing `cutadapt_adapter` and `cutadapt_adapter_r2`. These are not checked by the pipeline: an unsupported combination fails the trimming task, and the pipeline never falls back to the untrimmed reads. A pair with no reads left after trimming also fails the run.
+
+The trimmed FASTQs are validated with PipeVal along with the original ones. Output file names of the aligned BAMs do not change with trimming, so use separate output directories when comparing trimmed and untrimmed runs.
+
 ### 1. Alignment
 
 The first step uses [BWA-MEM2](https://github.com/bwa-mem2/bwa-mem2), [BWA-MEM3](https://github.com/fg-labs/bwa-mem3), [minibwa](https://github.com/lh3/minibwa), or [HISAT2](http://daehwankimlab.github.io/hisat2/main) to align paired reads. Both BWA aligners use `mem -M` to mark shorter splits as secondary for compatibility with Picard duplicate marking. minibwa uses its `map` command and a minibwa-specific reference index. HISAT2 is run with `--no-spliced-alignment`; its read group does not include the `CN` (sequencing center) field. Each aligner receives the configured process CPU allocation through its threading option.
@@ -211,6 +231,10 @@ On successful completion, the per-process log files are archived into a single `
 | `output_dir` | yes | path | Absolute path to the directory where the output files are saved. This is ignored if the output files are directly saved to the Boutros Lab data storage registry, by setting `ucla_cds_registered_dataset_output = true` |
 | `save_intermediate_files` | yes | boolean | Save intermediate files. If yes, not only the final BAM, but also the unmerged, unsorted, and duplicates unmarked BAM files will also be saved. |
 | `cache_intermediate_pipeline_steps` | yes | boolean | Currently has no effect: process caching is always enabled, so a failed run can be resumed with Nextflow's `-resume` option. |
+| `trim_fastqs` | no | boolean | Trim adapters from each FASTQ pair with Cutadapt before alignment. See [Optional: Adapter Trimming](#Optional-Adapter-Trimming). Default: `false` |
+| `cutadapt_adapter` | yes when `trim_fastqs = true` | string | 3' adapter sequence for R1, also used for R2 unless `cutadapt_adapter_r2` is set. Ignored when `trim_fastqs = false`. |
+| `cutadapt_adapter_r2` | no | string | 3' adapter sequence for R2, when it differs from `cutadapt_adapter`. Default: empty, which uses `cutadapt_adapter`. |
+| `cutadapt_additional_args` | no | string | Additional Cutadapt trimming and filtering options, e.g. `--quality-cutoff 20 --minimum-length 30`. Include a `--minimum-length` of at least 1. Default: empty |
 | `mark_duplicates` | no | boolean | Disable processes which mark duplicates. When false, the sorted BAMs are merged and indexed with SAMtools, outputting a sorted, indexed BAM with unmarked duplicates. Recommended for high coverage targeted panel sequencing datasets. Defaults as true to mark duplicates as usual.|
 | `enable_spark` | yes | boolean | Enable use of Spark processes. When true, `MarkDuplicatesSpark` will be used. When false, `MarkDuplicates` will be used. Default value is true. |
 | `spark_temp_dir` | no | path | Path to temp dir for Spark processes. When included in the sample config file, Spark intermediate files will be saved to this directory. Defaults to `work_dir` and should only be changed for testing/development. Changing this directory to `/hot` or `/tmp` can lead to high server latency and potential disk space limitations, respectively.|
@@ -224,7 +248,7 @@ On successful completion, the per-process log files are archived into a single `
 | `ucla_cds_data_dir` | no | string | The directory where registered data is located. Default: `/hot/data` |
 | `ucla_cds_reference_genome_version` | no | string | Identifier for the version of the reference genome version |
 | `docker_container_registry_uclahscds` | no | string | Registry containing the BWA-MEM2, HISAT2, and PipeVal Docker images. Default: `ghcr.io/uclahs-cds` |
-| `docker_container_registry_theboutroslab` | no | string | Registry containing the BWA-MEM3, minibwa, Picard, and SAMtools Docker images. Default: `ghcr.io/theboutroslab` |
+| `docker_container_registry_theboutroslab` | no | string | Registry containing the BWA-MEM3, minibwa, Cutadapt, Picard, and SAMtools Docker images. Default: `ghcr.io/theboutroslab` |
 | `ucla_cds` | no | boolean | Whether running in UCLAHS-CDS cluster. When true, `work_dir` defaults to `/scratch`. Set to false for any other environments. Default: `true` |
 | `apptainer_library` | no | path | Path to readable Apptainer library directory containing any existing Apptainer images. |
 | `apptainer_cache` | no | path | Path to writeable Apptainer cache directory where images will be cached. |
@@ -236,7 +260,7 @@ On successful completion, the per-process log files are archived into a single `
 
 ## Outputs
 
-> A separate folder is created for each selected aligner, named with the aligner and its version (e.g. `BWA-MEM2-2.3`, `BWA-MEM3-0.15.0`, `minibwa-0.7`, `HISAT2-2.2.1`), while a log folder stores overall Nextflow information.
+> A separate folder is created for each selected aligner, named with the aligner and its version (e.g. `BWA-MEM2-2.3`, `BWA-MEM3-0.15.0`, `minibwa-0.7`, `HISAT2-2.2.1`), while a log folder stores overall Nextflow information. When `trim_fastqs = true`, one `Cutadapt-<Cutadapt version>` folder holds the trimming outputs shared by all aligners.
 
 Outputs are saved under `<output_dir>/align-DNA-<pipeline version>/<sample_id>/`:
 
@@ -247,6 +271,9 @@ Outputs are saved under `<output_dir>/align-DNA-<pipeline version>/<sample_id>/`
 │   ├── intermediate/    # intermediate BAMs (only if save_intermediate_files = true)
 │   ├── validation/      # PipeVal input and output validation results
 │   └── QC/              # duplicate marking metrics
+├── Cutadapt-<Cutadapt version>/    # only if trim_fastqs = true
+│   ├── intermediate/    # trimmed FASTQs (only if save_intermediate_files = true)
+│   └── QC/              # Cutadapt text and JSON reports
 └── log-align-DNA-<pipeline version>-<timestamp>/
     ├── nextflow-log/    # Nextflow report, timeline, trace, and params
     └── process-log.tar.gz
@@ -260,11 +287,13 @@ Outputs are saved under `<output_dir>/align-DNA-<pipeline version>/<sample_id>/`
 | `.bam` files | Intermediate lane-level BAM files from alignment and sorting (OPTIONAL, `save_intermediate_files = true`) | *ALIGNER*/intermediate |
 | `input_validation.txt`, `output_validation.txt` | PipeVal validation results for the input and output files | *ALIGNER*/validation |
 | `.mark_dup.metrics` | Duplicate marking metrics (OPTIONAL: Picard with `save_intermediate_files = true`, or Spark with `spark_metrics = true`) | *ALIGNER*/QC |
+| `.cutadapt.log`, `.cutadapt.json` | Cutadapt text and JSON reports for each FASTQ pair (`trim_fastqs = true`) | Cutadapt-*VERSION*/QC |
+| `.trimmed.R1.fastq.gz`, `.trimmed.R2.fastq.gz` | Trimmed FASTQ pairs (OPTIONAL, `trim_fastqs = true` and `save_intermediate_files = true`) | Cutadapt-*VERSION*/intermediate/trim-FASTQ-Cutadapt |
 | `report.html`, `timeline.html`, `trace.txt` | Nextflow report, timeline and trace files | log-align-DNA-*VERSION*-*TIMESTAMP*/nextflow-log |
 | `params.json` | All pipeline parameters used for the run | log-align-DNA-*VERSION*-*TIMESTAMP*/nextflow-log |
 | `process-log.tar.gz` | Process-specific `.command.*` logging files created by Nextflow, archived on successful completion (an uncompressed `process-log` directory remains if the run fails) | log-align-DNA-*VERSION*-*TIMESTAMP* |
 
-When `ucla_cds_registered_dataset_output = true`, outputs are instead saved to the Boutros Lab data registry under `<ucla_cds_data_dir>/<disease>/<dataset_id>/<patient_id>/<sample_id>/DNA/<ucla_cds_technology>/aligned/<reference genome version>/`, with each aligner's outputs in `<ALIGNER>-<aligner version>/BAM-<uuid>/`.
+When `ucla_cds_registered_dataset_output = true`, outputs are instead saved to the Boutros Lab data registry under `<ucla_cds_data_dir>/<disease>/<dataset_id>/<patient_id>/<sample_id>/DNA/<ucla_cds_technology>/aligned/<reference genome version>/`, with each aligner's outputs in `<ALIGNER>-<aligner version>/BAM-<uuid>/`. The `Cutadapt-<Cutadapt version>` folder is saved once, under the registry path of the first selected aligner in the order BWA-MEM2, BWA-MEM3, minibwa, HISAT2, which is also the one that holds the pipeline log folder.
 
 ---
 

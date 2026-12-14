@@ -24,6 +24,18 @@
                 "max": "1 GB"
             }
         },
+        "trim_FASTQ_Cutadapt": {
+            "cpus": {
+                "min": 8,
+                "fraction": 0.5,
+                "max": 8
+            },
+            "memory": {
+                "min": "4 GB",
+                "fraction": 0.13,
+                "max": "4 GB"
+            }
+        },
         "align_DNA_BWA_MEM2": {
             "cpus": {
                 "min": 16,
@@ -174,6 +186,18 @@
                 "min": "1 GB",
                 "fraction": 0.02,
                 "max": "1 GB"
+            }
+        },
+        "trim_FASTQ_Cutadapt": {
+            "cpus": {
+                "min": 16,
+                "fraction": 0.5,
+                "max": 16
+            },
+            "memory": {
+                "min": "8 GB",
+                "fraction": 0.13,
+                "max": "8 GB"
             }
         },
         "align_DNA_BWA_MEM2": {
@@ -340,6 +364,18 @@
                 "max": "1 GB"
             }
         },
+        "trim_FASTQ_Cutadapt": {
+            "cpus": {
+                "min": 16,
+                "fraction": 0.22,
+                "max": 16
+            },
+            "memory": {
+                "min": "8 GB",
+                "fraction": 0.06,
+                "max": "8 GB"
+            }
+        },
         "align_DNA_BWA_MEM2": {
             "cpus": {
                 "min": 56,
@@ -504,6 +540,18 @@
                 "max": "1 GB"
             }
         },
+        "trim_FASTQ_Cutadapt": {
+            "cpus": {
+                "min": 16,
+                "fraction": 0.25,
+                "max": 16
+            },
+            "memory": {
+                "min": "8 GB",
+                "fraction": 0.01,
+                "max": "8 GB"
+            }
+        },
         "align_DNA_BWA_MEM2": {
             "cpus": {
                 "min": 56,
@@ -636,6 +684,18 @@
                 "min": "1 GB",
                 "fraction": 0.01,
                 "max": "1 GB"
+            }
+        },
+        "trim_FASTQ_Cutadapt": {
+            "cpus": {
+                "min": 2,
+                "fraction": 0.25,
+                "max": 16
+            },
+            "memory": {
+                "min": "3 GB",
+                "fraction": 0.06,
+                "max": "8 GB"
             }
         },
         "align_DNA_BWA_MEM2": {

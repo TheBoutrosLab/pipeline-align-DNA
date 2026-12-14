@@ -8,6 +8,10 @@ This project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+### Added
+
+- Add optional Cutadapt adapter trimming before alignment
+
 ## [12.1.1] - 2026-12-04
 
 ### Changed
