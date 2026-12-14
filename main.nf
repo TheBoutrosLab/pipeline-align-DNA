@@ -34,6 +34,10 @@ log.info """\
 
    - options:
       save_intermediate_files = ${params.save_intermediate_files}
+      trim_fastqs = ${params.trim_fastqs}
+      cutadapt_adapter = ${params.cutadapt_adapter}
+      cutadapt_adapter_r2 = ${params.cutadapt_adapter_r2}
+      cutadapt_additional_args = ${params.cutadapt_additional_args}
       cache_intermediate_pipeline_steps = ${params.cache_intermediate_pipeline_steps}
       ucla_cds_registered_dataset_input = ${params.ucla_cds_registered_dataset_input}
       ucla_cds_registered_dataset_output = ${params.ucla_cds_registered_dataset_output}
@@ -43,6 +47,7 @@ log.info """\
    - BWA-MEM3: ${params.aligner.contains("BWA-MEM3") ? params.docker_image_bwa_mem3_and_samtools : "None"}
    - minibwa: ${params.aligner.contains("minibwa") ? params.docker_image_minibwa_and_samtools : "None"}
    - HISAT2:  ${params.aligner.contains("HISAT2") ? params.docker_image_hisat2_and_samtools : "None"}
+   - Cutadapt: ${params.trim_fastqs ? params.docker_image_cutadapt : "None"}
    - Picard Tools: ${params.docker_image_picardtools}
    - validate: ${params.docker_image_validate}
    - GATK: ${params.docker_image_gatk}
@@ -57,6 +62,7 @@ include { align_DNA_BWA_MEM2_workflow } from './module/align_DNA_BWA_MEM2.nf'
 include { align_DNA_BWA_MEM3_workflow } from './module/align_DNA_BWA_MEM3.nf'
 include { align_DNA_minibwa_workflow } from './module/align_DNA_minibwa.nf'
 include { align_DNA_HISAT2_workflow } from './module/align_DNA_HISAT2.nf'
+include { trim_FASTQ_Cutadapt_workflow } from './module/trim_FASTQ_Cutadapt.nf'
 workflow {
    if (!(params.aligner.contains("BWA-MEM2") || params.aligner.contains("BWA-MEM3") || params.aligner.contains("minibwa") || params.aligner.contains("HISAT2"))) {
       throw new Exception('ERROR: Please specify at least one valid aligner! Options: BWA-MEM2, BWA-MEM3, minibwa, HISAT2')
@@ -84,6 +90,22 @@ workflow {
          }
       .set { ich_samples_validate }
 
+   // Trim each FASTQ pair once and share the trimmed pairs with every selected aligner
+   if (params.trim_fastqs) {
+      trim_FASTQ_Cutadapt_workflow(ich_samples)
+      ich_samples_for_alignment = trim_FASTQ_Cutadapt_workflow.out.fastqs
+
+      // Validate the trimmed FASTQs along with the original ones
+      ich_samples_validate = ich_samples_validate.mix(
+         ich_samples_for_alignment.flatMap { library, header, lane, read1_fastq, read2_fastq ->
+            [read1_fastq, read2_fastq]
+            }
+         )
+      }
+   else {
+      ich_samples_for_alignment = ich_samples
+      }
+
    // Only create input channels for files which aligners are using
    if (params.aligner.contains("BWA-MEM2") || params.aligner.contains("BWA-MEM3")) {
       Channel
@@ -96,7 +118,7 @@ workflow {
 
    if (params.aligner.contains("BWA-MEM2")) {
       align_DNA_BWA_MEM2_workflow(
-         ich_samples,
+         ich_samples_for_alignment,
          ich_samples_validate,
          ich_reference_fasta_bwa,
          ich_bwa_reference_index_files
@@ -110,7 +132,7 @@ workflow {
    if (params.aligner.contains("BWA-MEM3")) {
       align_DNA_BWA_MEM3_workflow(
          bwa_mem2_complete_signal,
-         ich_samples,
+         ich_samples_for_alignment,
          ich_samples_validate,
          ich_reference_fasta_bwa,
          ich_bwa_reference_index_files
@@ -130,7 +152,7 @@ workflow {
          .set { ich_minibwa_reference_index_files }
       align_DNA_minibwa_workflow(
          bwa_mem3_complete_signal,
-         ich_samples,
+         ich_samples_for_alignment,
          ich_samples_validate,
          ich_reference_fasta_minibwa,
          ich_minibwa_reference_index_files
@@ -150,7 +172,7 @@ workflow {
          .set { ich_hisat2_reference_index_files }
       align_DNA_HISAT2_workflow(
          minibwa_complete_signal,
-         ich_samples,
+         ich_samples_for_alignment,
          ich_samples_validate,
          ich_reference_fasta_hisat2,
          ich_hisat2_reference_index_files
