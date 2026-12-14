@@ -12,8 +12,8 @@
     "version": "v12.2.0",
     "title": "v12.2.0",
     "aliases": [
-      "release-candidate",
-      "latest"
+      "latest",
+      "release-candidate"
     ],
     "properties": {
       "commit": "1ff9c607e34a60c639bb918abd32910cda606c3c",
